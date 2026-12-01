@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}登录 · 海招人才库{% endblock %}
+{% block body %}
+<section class="auth-wrap">
+  <div class="auth-card">
+    <h1>登录</h1>
+    <form method="post" class="stack">
+      <label>用户名<input name="username" autocomplete="username" required></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">进入系统</button>
+    </form>
+    <p class="foot">还没有账号？<a href="{{ url_for('register') }}">注册普通用户</a></p>
+  </div>
+</section>
+{% endblock %}

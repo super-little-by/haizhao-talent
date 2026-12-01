@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}个人简历信息 · 海招人才库{% endblock %}
+{% block crumb %}个人简历信息{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">普通用户</p>
+      <h1>个人简历信息</h1>
+    </div>
+    {% if resume %}
+    <a class="ghost" href="{{ url_for('user_resume_edit') }}">修改简历</a>
+    {% endif %}
+  </div>
+  {% if resume %}
+  <div class="resume-block">
+    {% if resume['attachment'] %}
+    <p class="meta">{{ resume['attachment_name'] or resume['attachment'] }}</p>
+    {% if attachment_kind == 'image' %}
+    <img class="resume-image" alt="个人简历" src="{{ url_for('user_resume_file') }}">
+    {% elif attachment_kind == 'pdf' %}
+    <iframe class="resume-frame" title="个人简历" src="{{ url_for('user_resume_file') }}"></iframe>
+    {% else %}
+    <p>这个文件无法在页面中打开。</p>
+    {% endif %}
+    {% else %}
+    <p class="meta">尚未提交简历附件。</p>
+    {% endif %}
+  </div>
+  <div class="fields-block">
+    <h2>登记信息</h2>
+    <dl class="detail">
+      {% for key, label in fields %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>{{ resume[key] or '—' }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+  {% else %}
+  <p class="pending">简历待添加</p>
+  <a class="solid" href="{{ url_for('user_resume_edit') }}">添加简历</a>
+  {% endif %}
+</section>
+{% endblock %}

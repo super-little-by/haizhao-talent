@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ '修改用户' if user else '新增用户' }} · 海招人才库{% endblock %}
+{% block crumb %}用户管理 / {{ '修改用户' if user else '新增用户' }}{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">用户管理</p>
+      <h1>{{ '修改用户' if user else '新增用户' }}</h1>
+    </div>
+    <a class="ghost" href="{{ url_for('admin_users') }}">返回</a>
+  </div>
+  {% if user %}
+  <dl class="detail account-meta">
+    <div>
+      <dt>注册时间</dt>
+      <dd>{{ user['created_at'] }}</dd>
+    </div>
+    <div>
+      <dt>已填简历</dt>
+      <dd>
+        {% if user['resume_id'] %}
+        <a href="{{ url_for('admin_detail', resume_id=user['resume_id']) }}">{{ user['resume_name'] }}</a>
+        {% else %}
+        未提交
+        {% endif %}
+      </dd>
+    </div>
+  </dl>
+  {% endif %}
+  <form method="post" class="stack user-form">
+    <label>用户名<input name="username" value="{{ form.username }}" required minlength="2" autocomplete="off"></label>
+    <label>角色
+      {% if self_account %}
+      <input value="管理员" disabled>
+      <input type="hidden" name="role" value="admin">
+      {% else %}
+      <select name="role">
+        <option value="user" {% if form.role == 'user' %}selected{% endif %}>普通用户</option>
+        <option value="admin" {% if form.role == 'admin' %}selected{% endif %}>管理员</option>
+      </select>
+      {% endif %}
+    </label>
+    <label>密码<input name="password" type="password" {% if not user %}required{% endif %} minlength="6" autocomplete="new-password"></label>
+    <label>再次输入密码<input name="password2" type="password" {% if not user %}required{% endif %} minlength="6" autocomplete="new-password"></label>
+    {% if user %}<p class="hint">不修改密码时，两处密码留空即可。</p>{% endif %}
+    <div class="actions">
+      <button type="submit">{{ '保存' if user else '新增' }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

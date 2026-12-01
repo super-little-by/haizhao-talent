@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ resume['name'] }} · 简历详情{% endblock %}
+{% block crumb %}基本信息查看 / {{ resume['name'] }}{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">简历详情</p>
+      <h1>{{ resume['name'] }}</h1>
+      <p class="meta">入库 {{ resume['created_at'] }} · 更新 {{ resume['updated_at'] }}</p>
+    </div>
+    <a class="ghost" href="{{ url_for('admin_list', page=back_page, q=back_q) }}">返回列表</a>
+  </div>
+
+  <div class="fields-block">
+    <h2>登记信息</h2>
+    <dl class="detail">
+      {% for key, label in fields %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>{{ resume[key] or '—' }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+
+  <div class="resume-block">
+    <h2>原始简历</h2>
+    {% if originals %}
+      {% for item in originals %}
+      <p class="meta">{{ item.name }}</p>
+      {% if item.kind == 'image' %}
+      <img class="resume-image" alt="{{ resume['name'] }}的简历" src="{{ url_for('admin_upload', resume_id=resume['id']) if item.upload else url_for('admin_file', resume_id=resume['id'], file_index=item.index) }}">
+      {% elif item.kind == 'pdf' %}
+      <iframe class="resume-frame" title="{{ resume['name'] }}的简历" src="{{ url_for('admin_upload', resume_id=resume['id']) if item.upload else url_for('admin_file', resume_id=resume['id'], file_index=item.index) }}"></iframe>
+      {% else %}
+      <p>这个文件无法在页面中打开。</p>
+      {% endif %}
+      {% endfor %}
+    {% else %}
+    <p class="meta">没有找到上传的简历原件。</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

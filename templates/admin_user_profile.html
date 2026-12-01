@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ user['username'] }} · 个人信息{% endblock %}
+{% block crumb %}用户管理 / {{ user['username'] }}{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">用户管理</p>
+      <h1>{{ user['username'] }} 的个人信息</h1>
+      <p class="meta">{{ '管理员' if user['role'] == 'admin' else '普通用户' }} · 注册 {{ user['created_at'] }}</p>
+    </div>
+    <div class="row-actions">
+      <a class="ghost" href="{{ url_for('admin_users') }}">返回</a>
+      <a class="solid" href="{{ url_for('admin_user_profile_edit', user_id=user['id']) }}">{{ '修改个人信息' if resume else '填写个人信息' }}</a>
+    </div>
+  </div>
+  {% if resume %}
+  <div class="resume-block">
+    {% if resume['attachment'] %}
+    <p class="meta">{{ resume['attachment_name'] or resume['attachment'] }}</p>
+    {% if attachment_kind == 'image' %}
+    <img class="resume-image" alt="{{ resume['name'] }}的简历" src="{{ url_for('admin_upload', resume_id=resume['id']) }}">
+    {% elif attachment_kind == 'pdf' %}
+    <iframe class="resume-frame" title="{{ resume['name'] }}的简历" src="{{ url_for('admin_upload', resume_id=resume['id']) }}"></iframe>
+    {% else %}
+    <p>这个文件无法在页面中打开。</p>
+    {% endif %}
+    {% else %}
+    <p class="meta">尚未提交简历附件。</p>
+    {% endif %}
+  </div>
+  <dl class="detail">
+    {% for key, label in fields %}
+    <div>
+      <dt>{{ label }}</dt>
+      <dd>{{ resume[key] or '—' }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p class="pending">尚未填写个人信息</p>
+  {% endif %}
+</section>
+{% endblock %}

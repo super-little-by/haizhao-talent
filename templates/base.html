@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}海招人才库{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=18) }}">
+</head>
+<body class="{% if session.get('user_id') %}app-shell{% endif %}">
+{% if session.get('user_id') %}
+<div class="layout">
+  <aside class="sider">
+    {% if session.get('role') == 'admin' %}
+    <a class="sider-brand" href="{{ url_for('admin_analysis') }}">
+      <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="2.4" fill="currentColor"/><path d="M7.4 13.4c.6-1.7 2.3-2.6 4.6-2.6s4 .9 4.6 2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3.2 17.4c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0M3.2 20.2c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <strong>海招人才库</strong>
+    </a>
+    <nav class="menu" aria-label="管理菜单">
+      <a class="{% if request.endpoint == 'admin_analysis' %}active{% endif %}" href="{{ url_for('admin_analysis') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 3h7v4h-7v-4z"/></svg>
+        数据统览
+      </a>
+      <a class="{% if request.endpoint in ['admin_list', 'admin_detail'] %}active{% endif %}" href="{{ url_for('admin_list', page=session.get('admin_page', 1), q=session.get('admin_q', '')) }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v3H4V5zm0 5.5h16v9H4v-9zm2 2v5h5v-5H6z"/></svg>
+        基本信息查看
+      </a>
+      <a class="{% if request.endpoint in ['admin_users', 'admin_user_new', 'admin_user_edit', 'admin_user_delete', 'admin_user_profile', 'admin_user_profile_edit'] %}active{% endif %}" href="{{ url_for('admin_users') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.2-1.2a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6zM3.5 19.5c.4-3 2.8-4.8 5.5-4.8s5.1 1.8 5.5 4.8H3.5zm12 .2c-.2-1.3-.8-2.4-1.7-3.2 1.8.1 3.5.9 4.3 3.2h-2.6z"/></svg>
+        用户管理
+      </a>
+    </nav>
+    {% else %}
+    <a class="sider-brand" href="{{ url_for('user_resume') }}">
+      <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="2.4" fill="currentColor"/><path d="M7.4 13.4c.6-1.7 2.3-2.6 4.6-2.6s4 .9 4.6 2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3.2 17.4c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0M3.2 20.2c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <strong>海招人才库</strong>
+    </a>
+    <nav class="menu" aria-label="用户菜单">
+      <a class="{% if request.endpoint in ['user_resume', 'user_resume_edit', 'user_resume_file'] %}active{% endif %}" href="{{ url_for('user_resume') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6V3zm8 1.5V8h3.5L14 4.5zM8 12h8v1.5H8V12zm0 3.5h8V17H8v-1.5z"/></svg>
+        个人简历信息
+      </a>
+      <a class="{% if request.endpoint == 'user_account' %}active{% endif %}" href="{{ url_for('user_account') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8.2c.6-3.4 3.4-5.2 7-5.2s6.4 1.8 7 5.2H5z"/></svg>
+        账号信息
+      </a>
+    </nav>
+    {% endif %}
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="crumb">{% block crumb %}{% if session.get('role') == 'admin' %}数据统览{% else %}个人简历信息{% endif %}{% endblock %}</div>
+      <nav class="topnav">
+        <span class="who">{{ session.get('username') }} · {{ '管理员' if session.get('role') == 'admin' else '普通用户' }}</span>
+        <a class="ghost" href="{{ url_for('logout') }}">退出</a>
+      </nav>
+    </header>
+    <main>
+{% else %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.2" r="2.4" fill="currentColor"/><path d="M7.4 13.4c.6-1.7 2.3-2.6 4.6-2.6s4 .9 4.6 2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M3.2 17.4c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0M3.2 20.2c1.7-1.1 3-1.1 4.6 0s2.9 1.1 4.2 0 2.6-1.1 4.2 0 2.9 1.1 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <strong>海招人才库</strong>
+    </a>
+  </header>
+  <main>
+{% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+{% if session.get('user_id') %}
+  </div>
+</div>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}用户管理 · 海招人才库{% endblock %}
+{% block crumb %}用户管理{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">管理员</p>
+      <h1>用户管理</h1>
+    </div>
+    <div class="head-actions">
+      <a class="solid" href="{{ url_for('admin_user_new') }}">新增用户</a>
+      <form class="search" method="get">
+        <input name="q" value="{{ q }}" placeholder="搜索用户名">
+        <button type="submit">搜索</button>
+        {% if q %}<a class="ghost" href="{{ url_for('admin_users') }}">清除</a>{% endif %}
+      </form>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="compact">
+      <thead>
+        <tr>
+          <th>用户名</th>
+          <th>角色</th>
+          <th>注册时间</th>
+          <th>已填简历</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="name">{{ row['username'] }}</td>
+          <td>{% if row['role'] == 'admin' %}<span class="tag admin">管理员</span>{% else %}<span class="tag">普通用户</span>{% endif %}</td>
+          <td>{{ row['created_at'] }}</td>
+          <td>
+            {% if row['resume_id'] %}
+            <a href="{{ url_for('admin_user_profile', user_id=row['id']) }}">{{ row['resume_name'] }}</a>
+            {% else %}
+            未填写
+            {% endif %}
+          </td>
+          <td class="act">
+            <div class="row-actions">
+              <a class="ghost" href="{{ url_for('admin_user_profile', user_id=row['id']) }}">个人信息</a>
+              <a class="ghost" href="{{ url_for('admin_user_edit', user_id=row['id']) }}">修改账号</a>
+              {% if row['id'] != current_id %}
+              <form method="post" action="{{ url_for('admin_user_delete', user_id=row['id'], q=q) }}" onsubmit="return confirm('确定删除这个用户吗？其填写的简历会一并删除。')">
+                <button class="danger" type="submit">删除</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">没有符合条件的用户。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

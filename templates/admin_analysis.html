@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}数据统览 · 海招人才库{% endblock %}
+{% block crumb %}数据统览{% endblock %}
+{% block body %}
+<section class="panel dash">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">管理员</p>
+      <h1>数据统览</h1>
+    </div>
+  </div>
+  <div class="stat-cards">
+    <article>
+      <strong>{{ analysis.total }}</strong>
+      <span>简历总数</span>
+    </article>
+    <article>
+      <strong>{{ analysis.schools_n }}</strong>
+      <span>毕业院校</span>
+    </article>
+    <article>
+      <strong>{{ analysis.linked }}</strong>
+      <span>用户提交</span>
+    </article>
+  </div>
+
+  <div class="dash-top">
+    <section class="chart-card">
+      <h2>领域分布</h2>
+      {% if analysis.fields %}
+      <div class="donut-layout">
+        <svg class="donut" viewBox="0 0 220 220" role="img" aria-label="领域分布">
+          {% for item in analysis.fields %}
+          {% if item.path %}
+          <path d="{{ item.path }}" fill="{{ item.color }}" stroke="#fffdf8" stroke-width="1.5"><title>{{ item.name }} {{ item.count }}人，{{ item.share }}%</title></path>
+          {% endif %}
+          {% endfor %}
+          <text class="donut-total" x="110" y="106" text-anchor="middle">{{ analysis.total }}</text>
+          <text class="donut-caption" x="110" y="128" text-anchor="middle">份简历</text>
+        </svg>
+        <ul class="legend">
+          {% for item in analysis.fields %}
+          <li>
+            <i style="background: {{ item.color }}"></i>
+            <span>{{ item.name }}</span>
+            <b>{{ item.count }}人 · {{ item.share }}%</b>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <p class="meta">暂无简历数据。</p>
+      {% endif %}
+    </section>
+
+    <section class="chart-card">
+      <h2>性别</h2>
+      {% if analysis.total %}
+      <div class="pie-layout">
+        <svg class="pie" viewBox="0 0 220 220" role="img" aria-label="性别">
+          {% for item in analysis.genders %}
+          {% if item.path %}
+          <path d="{{ item.path }}" fill="{{ item.color }}" stroke="#fffdf8" stroke-width="1.5"><title>{{ item.name }} {{ item.count }}人，{{ item.share }}%</title></path>
+          {% endif %}
+          {% endfor %}
+        </svg>
+        <ul class="legend">
+          {% for item in analysis.genders %}
+          <li>
+            <i style="background: {{ item.color }}"></i>
+            <span>{{ item.name }}</span>
+            <b>{{ item.count }}人 · {{ item.share }}%</b>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <p class="meta">暂无简历数据。</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="chart-card">
+    <h2>毕业院校</h2>
+    {% if analysis.schools %}
+    <div class="vchart" style="--cols: {{ analysis.schools|length }}">
+      <div class="vchart-plot">
+        {% for item in analysis.schools %}
+        <div class="vcol">
+          <span>{{ item.count }}</span>
+          <i style="height: {{ item.width }}%" title="{{ item.name }} {{ item.count }}人"></i>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="vchart-names">
+        {% for item in analysis.schools %}
+        <span>{{ item.name }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% if analysis.school_rest %}
+    <p class="meta">其余 {{ analysis.school_rest }} 人分布在其他院校。</p>
+    {% endif %}
+    {% else %}
+    <p class="meta">暂无简历数据。</p>
+    {% endif %}
+  </section>
+
+  <section class="chart-card">
+    <h2>年龄</h2>
+    {% if analysis.age_chart.dots %}
+    <svg class="area-chart" viewBox="0 0 {{ analysis.age_chart.width }} {{ analysis.age_chart.height }}" role="img" aria-label="年龄">
+      <line class="axis" x1="58" y1="{{ analysis.age_chart.baseline }}" x2="{{ analysis.age_chart.width - 58 }}" y2="{{ analysis.age_chart.baseline }}"></line>
+      <line class="grid" x1="58" y1="98" x2="{{ analysis.age_chart.width - 58 }}" y2="98"></line>
+      <line class="grid" x1="58" y1="28" x2="{{ analysis.age_chart.width - 58 }}" y2="28"></line>
+      <polygon points="{{ analysis.age_chart.area }}"></polygon>
+      <polyline points="{{ analysis.age_chart.line }}"></polyline>
+      {% for dot in analysis.age_chart.dots %}
+      <circle cx="{{ dot.x }}" cy="{{ dot.y }}" r="4.5"></circle>
+      <text class="age-num" x="{{ dot.x }}" y="{{ dot.y - 12 }}" text-anchor="middle">{{ dot.count }}</text>
+      <text class="age-name" x="{{ dot.x }}" y="198" text-anchor="middle">{{ dot.name }}</text>
+      {% endfor %}
+    </svg>
+    {% else %}
+    <p class="meta">暂无简历数据。</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

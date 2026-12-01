@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}修改 {{ user['username'] }} 的个人信息{% endblock %}
+{% block crumb %}用户管理 / {{ user['username'] }} / 修改个人信息{% endblock %}
+{% block body %}
+{% macro field(key) %}{{ form[key] if form is not none else (resume[key] if resume else '') }}{% endmacro %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">用户管理</p>
+      <h1>修改 {{ user['username'] }} 的个人信息</h1>
+    </div>
+    <a class="ghost" href="{{ url_for('admin_user_profile', user_id=user['id']) }}">返回</a>
+  </div>
+  <form method="post" class="resume-form" enctype="multipart/form-data">
+    <div class="grid">
+      <label>姓名
+        <input name="name" required value="{{ field('name') }}">
+      </label>
+      <label>性别
+        <select name="gender">
+          {% set g = field('gender') %}
+          <option value="" {% if not g %}selected{% endif %}>请选择</option>
+          <option value="男" {% if g == '男' %}selected{% endif %}>男</option>
+          <option value="女" {% if g == '女' %}selected{% endif %}>女</option>
+        </select>
+      </label>
+      <label>年龄<input name="age" value="{{ field('age') }}"></label>
+      <label>出生年月<input name="birth_date" value="{{ field('birth_date') }}"></label>
+      <label>博士毕业时间<input name="phd_graduation" value="{{ field('phd_graduation') }}"></label>
+      <label>博士毕业学校<input name="phd_school" value="{{ field('phd_school') }}"></label>
+      <label class="wide">研究方向
+        <input name="research_direction" value="{{ field('research_direction') }}">
+      </label>
+      <label class="wide">目前工作状态或近期工作情况
+        <input name="work_status" value="{{ field('work_status') }}">
+      </label>
+      <label>联系方式<input name="contact" value="{{ field('contact') }}"></label>
+      <label>邮箱<input name="email" type="email" value="{{ field('email') }}"></label>
+      <label class="wide">科研情况（第一作者，名单排第一也算）
+        <textarea name="research_summary" rows="8">{{ field('research_summary') }}</textarea>
+      </label>
+      <label class="wide">简历附件
+        <input name="attachment" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+      </label>
+    </div>
+    {% if resume and resume['attachment_name'] %}
+    <p class="hint">当前附件：{{ resume['attachment_name'] }}。重新选择文件会替换它。</p>
+    {% endif %}
+    <div class="actions">
+      <button type="submit">保存</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

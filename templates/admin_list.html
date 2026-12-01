@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}全部简历 · 海招人才库{% endblock %}
+{% block crumb %}基本信息查看{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">管理员</p>
+      <h1>全部简历信息</h1>
+    </div>
+    <form class="search" method="get">
+      <input name="q" value="{{ q }}" placeholder="搜索姓名、方向、学校、邮箱">
+      <button type="submit">搜索</button>
+      {% if q %}<a class="ghost" href="{{ url_for('admin_list') }}">清除</a>{% endif %}
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>姓名</th>
+          <th>性别</th>
+          <th>年龄</th>
+          <th>研究方向</th>
+          <th>博士毕业学校</th>
+          <th>工作状态</th>
+          <th>联系方式</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="name">{{ row['name'] }}</td>
+          <td>{{ row['gender'] or '—' }}</td>
+          <td>{{ row['age'] or '—' }}</td>
+          <td class="clip">{{ row['research_direction'] or '—' }}</td>
+          <td class="clip">{{ row['school_label'] or '—' }}</td>
+          <td class="clip">{{ row['work_status'] or '—' }}</td>
+          <td class="act">{{ row['contact'] or '—' }}</td>
+          <td class="act"><a href="{{ url_for('admin_detail', resume_id=row['id'], page=page, q=q) }}">查看</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">没有符合条件的简历。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="pager" aria-label="分页">
+    {% if page > 1 %}
+    <a href="{{ url_for('admin_list', q=q, page=page-1) }}">上一页</a>
+    {% else %}
+    <span class="off">上一页</span>
+    {% endif %}
+    {% for n in range(1, pages + 1) %}
+      {% if n == page %}
+      <span class="current">{{ n }}</span>
+      {% elif n == 1 or n == pages or n >= page - 2 and n <= page + 2 %}
+      <a href="{{ url_for('admin_list', q=q, page=n) }}">{{ n }}</a>
+      {% elif n == page - 3 or n == page + 3 %}
+      <span class="gap">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < pages %}
+    <a href="{{ url_for('admin_list', q=q, page=page+1) }}">下一页</a>
+    {% else %}
+    <span class="off">下一页</span>
+    {% endif %}
+  </nav>
+</section>
+{% endblock %}

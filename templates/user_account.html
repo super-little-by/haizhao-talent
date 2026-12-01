@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}账号信息 · 海招人才库{% endblock %}
+{% block crumb %}账号信息{% endblock %}
+{% block body %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">普通用户</p>
+      <h1>账号信息</h1>
+    </div>
+  </div>
+  <dl class="detail account-meta">
+    <div>
+      <dt>角色</dt>
+      <dd>普通用户</dd>
+    </div>
+    <div>
+      <dt>注册时间</dt>
+      <dd>{{ user['created_at'] }}</dd>
+    </div>
+  </dl>
+  <form method="post" class="stack user-form">
+    <label>用户名<input name="username" value="{{ user['username'] }}" required minlength="2" autocomplete="username"></label>
+    <label>密码<input name="password" type="password" minlength="6" autocomplete="new-password"></label>
+    <label>再次输入密码<input name="password2" type="password" minlength="6" autocomplete="new-password"></label>
+    <p class="hint">不修改密码时，两处密码留空即可。</p>
+    <div class="actions">
+      <button type="submit">保存</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
