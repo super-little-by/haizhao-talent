@@ -21,12 +21,27 @@
   </dl>
   <form method="post" class="stack user-form">
     <label>用户名<input name="username" value="{{ user['username'] }}" required minlength="2" autocomplete="username"></label>
-    <label>密码<input name="password" type="password" minlength="6" autocomplete="new-password"></label>
-    <label>再次输入密码<input name="password2" type="password" minlength="6" autocomplete="new-password"></label>
-    <p class="hint">不修改密码时，两处密码留空即可。</p>
     <div class="actions">
+      <button type="button" class="ghost" id="open-password">修改密码</button>
       <button type="submit">保存</button>
     </div>
   </form>
+  <dialog class="password-dialog" id="password-dialog">
+    <form method="post" action="{{ url_for('user_account_password') }}">
+      <h2>修改密码</h2>
+      <label>新密码<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+      <label>再次输入密码<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+      <div class="actions">
+        <button type="button" class="ghost" id="close-password">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    const passwordDialog = document.getElementById("password-dialog");
+    document.getElementById("open-password").addEventListener("click", () => passwordDialog.showModal());
+    document.getElementById("close-password").addEventListener("click", () => passwordDialog.close());
+    {% if request.args.get('password') %}passwordDialog.showModal();{% endif %}
+  </script>
 </section>
 {% endblock %}

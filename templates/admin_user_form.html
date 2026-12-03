@@ -41,12 +41,33 @@
       </select>
       {% endif %}
     </label>
-    <label>密码<input name="password" type="password" {% if not user %}required{% endif %} minlength="6" autocomplete="new-password"></label>
-    <label>再次输入密码<input name="password2" type="password" {% if not user %}required{% endif %} minlength="6" autocomplete="new-password"></label>
-    {% if user %}<p class="hint">不修改密码时，两处密码留空即可。</p>{% endif %}
+    {% if not user %}
+    <label>密码<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+    <label>再次输入密码<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+    {% endif %}
     <div class="actions">
+      {% if user %}<button type="button" class="ghost" id="open-password">修改密码</button>{% endif %}
       <button type="submit">{{ '保存' if user else '新增' }}</button>
     </div>
   </form>
+  {% if user %}
+  <dialog class="password-dialog" id="password-dialog">
+    <form method="post" action="{{ url_for('admin_user_password', user_id=user['id']) }}">
+      <h2>修改密码</h2>
+      <label>新密码<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+      <label>再次输入密码<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+      <div class="actions">
+        <button type="button" class="ghost" id="close-password">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    const passwordDialog = document.getElementById("password-dialog");
+    document.getElementById("open-password").addEventListener("click", () => passwordDialog.showModal());
+    document.getElementById("close-password").addEventListener("click", () => passwordDialog.close());
+    {% if request.args.get('password') %}passwordDialog.showModal();{% endif %}
+  </script>
+  {% endif %}
 </section>
 {% endblock %}

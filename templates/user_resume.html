@@ -28,10 +28,13 @@
     {% endif %}
   </div>
   <div class="fields-block">
-    <h2>登记信息</h2>
-    <dl class="detail">
+    <h2>基本信息</h2>
+    {% if resume['photo'] %}
+    <p class="hint photo-current"><img alt="{{ resume['name'] }}的照片" src="{{ url_for('user_resume_photo') }}">已上传照片</p>
+    {% endif %}
+    <dl class="info-grid">
       {% for key, label in fields %}
-      <div>
+      <div class="info-card{% if key == 'research_summary' %} full{% elif key in ['research_direction', 'work_status'] %} wide{% endif %}">
         <dt>{{ label }}</dt>
         <dd>{{ resume[key] or '—' }}</dd>
       </div>

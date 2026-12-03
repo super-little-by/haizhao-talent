@@ -29,14 +29,17 @@
     <p class="meta">尚未提交简历附件。</p>
     {% endif %}
   </div>
-  <dl class="detail">
-    {% for key, label in fields %}
-    <div>
-      <dt>{{ label }}</dt>
-      <dd>{{ resume[key] or '—' }}</dd>
-    </div>
-    {% endfor %}
-  </dl>
+  <div class="fields-block">
+    <h2>基本信息</h2>
+    <dl class="info-grid">
+      {% for key, label in fields %}
+      <div class="info-card{% if key == 'research_summary' %} full{% elif key in ['research_direction', 'work_status'] %} wide{% endif %}">
+        <dt>{{ label }}</dt>
+        <dd>{{ resume[key] or '—' }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
   {% else %}
   <p class="pending">尚未填写个人信息</p>
   {% endif %}

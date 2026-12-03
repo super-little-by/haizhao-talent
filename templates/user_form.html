@@ -39,14 +39,22 @@
       <label class="wide">科研情况（第一作者）
         <textarea name="research_summary" rows="8">{{ field('research_summary') }}</textarea>
       </label>
+      <label class="wide">照片
+        <input name="photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+      </label>
       <label class="wide">简历附件
         <input name="attachment" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
       </label>
     </div>
+    {% if resume and resume['photo'] %}
+    <p class="hint photo-current"><img alt="当前照片" src="{{ url_for('user_resume_photo') }}">重新选择一张 JPG 或 PNG 会替换当前照片。</p>
+    {% else %}
+    <p class="hint">照片支持 JPG、PNG。</p>
+    {% endif %}
     {% if resume and resume['attachment_name'] %}
     <p class="hint">当前附件：{{ resume['attachment_name'] }}。重新选择文件会替换它。</p>
     {% else %}
-    <p class="hint">支持 PDF、Word 和图片，不超过 20MB。</p>
+    <p class="hint">简历附件支持 PDF、Word 和图片，不超过 20MB。</p>
     {% endif %}
     <div class="actions">
       <button type="submit">提交简历</button>

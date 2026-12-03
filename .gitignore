@@ -1,6 +1,7 @@
 .secret_key
 talent.db
 uploads/
+photos/
 resume_preview/
 __pycache__/
 *.pyc

@@ -20,6 +20,7 @@ DB_PATH = os.path.join(BASE_DIR, "talent.db")
 RESUME_DIR = r"C:\Users\DELL\Desktop\全部简历"
 PREVIEW_DIR = os.path.join(BASE_DIR, "resume_preview")
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+PHOTO_DIR = os.path.join(BASE_DIR, "photos")
 PAGE_SIZE = 10
 ALLOWED_ATTACHMENTS = {".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg"}
 
@@ -54,6 +55,7 @@ FIELDS = [
     ("work_status", "目前工作状态或近期工作情况"),
     ("contact", "联系方式"),
     ("email", "邮箱"),
+    ("category", "类别"),
     ("research_summary", "科研情况（第一作者）"),
 ]
 
@@ -200,6 +202,20 @@ def init_db():
         conn.execute("ALTER TABLE resumes ADD COLUMN attachment TEXT DEFAULT ''")
     if "attachment_name" not in columns:
         conn.execute("ALTER TABLE resumes ADD COLUMN attachment_name TEXT DEFAULT ''")
+    if "listed_at" not in columns:
+        conn.execute("ALTER TABLE resumes ADD COLUMN listed_at TEXT DEFAULT ''")
+        conn.execute("UPDATE resumes SET listed_at = updated_at WHERE listed_at IS NULL OR listed_at = ''")
+        conn.execute(
+            "UPDATE resumes SET listed_at = ? WHERE id = ? AND name = ?",
+            ("2026-12-01 16:41", 1279, "Zhongyang Guan"),
+        )
+    if "category" not in columns:
+        conn.execute("ALTER TABLE resumes ADD COLUMN category TEXT DEFAULT ''")
+    if "photo" not in columns:
+        conn.execute("ALTER TABLE resumes ADD COLUMN photo TEXT DEFAULT ''")
+    conn.execute(
+        "UPDATE resumes SET category = '医学' WHERE user_id IS NULL AND (category IS NULL OR category = '')"
+    )
     conn.execute("DROP TABLE IF EXISTS sms_codes")
     conn.execute("DROP INDEX IF EXISTS users_phone")
     user_columns = {item[1] for item in conn.execute("PRAGMA table_info(users)")}
@@ -323,6 +339,40 @@ def own_resume():
     return get_db().execute("SELECT * FROM resumes WHERE user_id = ?", (session["user_id"],)).fetchone()
 
 
+def read_portrait(upload):
+    if upload is None or not (upload.filename or "").strip():
+        return None, None
+    ext = os.path.splitext(upload.filename)[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg"}:
+        return None, "照片请上传 JPG 或 PNG。"
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageOps
+
+        image = ImageOps.exif_transpose(Image.open(BytesIO(upload.read())))
+        image = image.convert("RGB")
+        image.thumbnail((1200, 1600))
+    except Exception:
+        return None, "这张照片无法打开，请换一张 JPG 或 PNG。"
+    return image, None
+
+
+def write_portrait(image, resume_id):
+    os.makedirs(PHOTO_DIR, exist_ok=True)
+    filename = f"{resume_id}.jpg"
+    path = os.path.join(PHOTO_DIR, filename)
+    image.save(path, quality=90)
+    return filename
+
+
+def remove_photo(filename):
+    if not filename:
+        return
+    path = os.path.join(PHOTO_DIR, os.path.basename(filename))
+    if os.path.isfile(path) and inside_dir(path, PHOTO_DIR):
+        os.remove(path)
+
+
 def save_attachment(upload, user_id):
     if upload is None or not (upload.filename or "").strip():
         return ("", ""), None
@@ -373,29 +423,31 @@ def user_resume_edit():
     if request.method == "POST":
         data, error = form_payload()
         saved, file_error = save_attachment(request.files.get("attachment"), session["user_id"])
-        if error or file_error:
+        portrait, photo_error = read_portrait(request.files.get("photo"))
+        if error or file_error or photo_error:
             if saved and saved[0]:
                 remove_upload(saved[0])
-            flash(error or file_error, "warn")
+            flash(error or file_error or photo_error, "warn")
             return render_template("user_form.html", resume=row, form=data or {})
         stored, original = saved
         stamp = now_text()
         if row is None:
-            db.execute(
+            cursor = db.execute(
                 """
                 INSERT INTO resumes (
                     user_id, name, gender, age, birth_date, phd_graduation, phd_school,
                     research_direction, work_status, contact, email, research_summary,
-                    attachment, attachment_name, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    attachment, attachment_name, created_at, updated_at, listed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     session["user_id"], data["name"], data["gender"], data["age"],
                     data["birth_date"], data["phd_graduation"], data["phd_school"],
                     data["research_direction"], data["work_status"], data["contact"],
-                    data["email"], data["research_summary"], stored, original, stamp, stamp,
+                    data["email"], data["research_summary"], stored, original, stamp, stamp, stamp,
                 ),
             )
+            resume_id = cursor.lastrowid
             flash("简历已提交。", "ok")
         else:
             if stored:
@@ -418,10 +470,26 @@ def user_resume_edit():
                     stored, original, stamp, session["user_id"],
                 ),
             )
+            resume_id = row["id"]
             flash("简历已更新。", "ok")
+        if portrait is not None:
+            filename = write_portrait(portrait, resume_id)
+            db.execute("UPDATE resumes SET photo = ? WHERE id = ?", (filename, resume_id))
         db.commit()
         return redirect(url_for("user_resume"))
     return render_template("user_form.html", resume=row, form=None)
+
+
+@app.route("/resume/photo")
+@login_required("user")
+def user_resume_photo():
+    row = own_resume()
+    if row is None or not row["photo"]:
+        abort(404)
+    path = os.path.join(PHOTO_DIR, os.path.basename(row["photo"]))
+    if not inside_dir(path, PHOTO_DIR) or not os.path.isfile(path):
+        abort(404)
+    return send_file(path, mimetype="image/jpeg", conditional=True)
 
 
 @app.route("/resume/file")
@@ -438,24 +506,28 @@ def user_resume_file():
 def user_account():
     user = current_user()
     if request.method == "POST":
-        username, password, again, _role = read_user_form()
-        error = validate_account(username, password, again, require_password=False, user_id=user["id"])
+        username, _password, _again, _role = read_user_form()
+        error = validate_account(username, "", "", require_password=False, user_id=user["id"])
         if error:
             flash(error, "warn")
         else:
-            db = get_db()
-            if password:
-                db.execute(
-                    "UPDATE users SET username = ?, password_hash = ? WHERE id = ?",
-                    (username, generate_password_hash(password), user["id"]),
-                )
-            else:
-                db.execute("UPDATE users SET username = ? WHERE id = ?", (username, user["id"]))
-            db.commit()
+            get_db().execute("UPDATE users SET username = ? WHERE id = ?", (username, user["id"]))
+            get_db().commit()
             session["username"] = username
             flash("账号信息已更新。", "ok")
             return redirect(url_for("user_account"))
     return render_template("user_account.html", user=user)
+
+
+@app.route("/account/password", methods=["POST"])
+@login_required("user")
+def user_account_password():
+    error = change_password(session["user_id"])
+    if error:
+        flash(error, "warn")
+        return redirect(url_for("user_account", password=1))
+    flash("密码已修改。", "ok")
+    return redirect(url_for("user_account"))
 
 
 @app.route("/admin")
@@ -465,7 +537,7 @@ def admin_list():
     needle = q.casefold()
     db = get_db()
     everyone = db.execute(
-        "SELECT * FROM resumes ORDER BY updated_at DESC, id DESC"
+        "SELECT * FROM resumes ORDER BY listed_at DESC, id DESC"
     ).fetchall()
     total = len(everyone)
 
@@ -474,7 +546,7 @@ def admin_list():
             return True
         values = (
             row["name"], row["gender"], row["research_direction"], row["work_status"],
-            row["email"], row["contact"], row["research_summary"],
+            row["email"], row["contact"], row["research_summary"], row["category"],
         )
         if any(needle in (value or "").casefold() for value in values):
             return True
@@ -524,6 +596,21 @@ def read_user_form():
     if role not in ("admin", "user"):
         role = "user"
     return username, password, again, role
+
+
+def change_password(user_id):
+    password = request.form.get("password") or ""
+    again = request.form.get("password2") or ""
+    if len(password) < 6:
+        return "密码至少 6 位。"
+    if password != again:
+        return "两次输入的密码不一致。"
+    get_db().execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (generate_password_hash(password), user_id),
+    )
+    get_db().commit()
+    return None
 
 
 def validate_account(username, password, again, *, require_password, user_id=None):
@@ -581,16 +668,16 @@ def age_band(value):
 
 
 CHART_COLORS = (
-    "#0f4c4a",
-    "#1f7a62",
-    "#3d6b8a",
-    "#a9783b",
-    "#8a5a3b",
-    "#6b5b7a",
-    "#b08968",
-    "#8a3b2a",
+    "#1a6fd4",
+    "#3d8ee0",
+    "#5aa6ea",
+    "#7dbcf0",
+    "#9dcef5",
+    "#b7d7f6",
+    "#8aa4c4",
+    "#d5e6f5",
 )
-GENDER_COLORS = {"男": "#0f4c4a", "女": "#c4844a", "未填写": "#c8bfb0"}
+GENDER_COLORS = {"男": "#1a6fd4", "女": "#7dbcf0", "未填写": "#d5e4f2"}
 
 
 def as_bars(pairs, limit=None, keep_zero=False):
@@ -664,9 +751,9 @@ def add_slices(rows, colors, inner=58, outer=96, cx=110, cy=110):
     return painted
 
 
-def area_series(rows, width=720, height=228):
-    top, bottom, left = 28, 168, 58
-    right = width - 58
+def area_series(rows, width=520, height=188):
+    top, bottom, left = 22, 132, 28
+    right = width - 18
     peak = max([row["count"] for row in rows] or [1]) or 1
     span = max(len(rows) - 1, 1)
     dots = []
@@ -692,7 +779,7 @@ def area_series(rows, width=720, height=228):
 
 def build_analysis():
     rows = get_db().execute(
-        "SELECT gender, age, phd_school, research_direction, user_id FROM resumes"
+        "SELECT gender, age, phd_school, research_direction, user_id, category FROM resumes"
     ).fetchall()
     schools = {}
     fields = {}
@@ -705,7 +792,10 @@ def build_analysis():
         if school != "未填写":
             school_names.add(school)
         schools[school] = schools.get(school, 0) + 1
-        field = classify_field(row["research_direction"])
+        if (row["category"] or "") == "医药交叉类":
+            field = "医药交叉类"
+        else:
+            field = classify_field(row["research_direction"])
         fields[field] = fields.get(field, 0) + 1
         gender = row["gender"] if row["gender"] in ("男", "女") else "未填写"
         genders[gender] = genders.get(gender, 0) + 1
@@ -721,9 +811,12 @@ def build_analysis():
         [(name, genders.get(name, 0)) for name in gender_order], keep_zero=True
     )
     ages, _age_rest = as_bars([(name, ages.get(name, 0)) for name in age_order], keep_zero=True)
+    gender_map = {item["name"]: item["count"] for item in genders}
     return {
         "total": len(rows),
         "schools_n": len(school_names),
+        "male": gender_map.get("男", 0),
+        "female": gender_map.get("女", 0),
         "linked": linked,
         "school_rest": school_rest,
         "fields": add_slices(fields, CHART_COLORS),
@@ -799,32 +892,41 @@ def admin_user_edit(user_id):
         return redirect(url_for("admin_users"))
     form = {"username": user["username"], "role": user["role"]}
     if request.method == "POST":
-        username, password, again, role = read_user_form()
+        username, _password, _again, role = read_user_form()
         if user["id"] == session.get("user_id"):
             role = "admin"
         form = {"username": username, "role": role}
-        error = validate_account(username, password, again, require_password=False, user_id=user["id"])
+        error = validate_account(username, "", "", require_password=False, user_id=user["id"])
         if error is None and user["role"] == "admin" and role != "admin" and admin_total() <= 1:
             error = "至少保留一个管理员。"
         if error:
             flash(error, "warn")
         else:
-            if password:
-                db.execute(
-                    "UPDATE users SET username = ?, role = ?, password_hash = ? WHERE id = ?",
-                    (username, role, generate_password_hash(password), user["id"]),
-                )
-            else:
-                db.execute(
-                    "UPDATE users SET username = ?, role = ? WHERE id = ?",
-                    (username, role, user["id"]),
-                )
+            db.execute(
+                "UPDATE users SET username = ?, role = ? WHERE id = ?",
+                (username, role, user["id"]),
+            )
             db.commit()
             if user["id"] == session.get("user_id"):
                 session["username"] = username
             flash("用户信息已更新。", "ok")
             return redirect(url_for("admin_users"))
     return render_template("admin_user_form.html", user=user, form=form, self_account=user["id"] == session.get("user_id"))
+
+
+@app.route("/admin/users/<int:user_id>/password", methods=["POST"])
+@login_required("admin")
+def admin_user_password(user_id):
+    user = get_db().execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None:
+        flash("未找到该用户。", "warn")
+        return redirect(url_for("admin_users"))
+    error = change_password(user_id)
+    if error:
+        flash(error, "warn")
+        return redirect(url_for("admin_user_edit", user_id=user_id, password=1))
+    flash("密码已修改。", "ok")
+    return redirect(url_for("admin_user_edit", user_id=user_id))
 
 
 def load_managed_user(user_id):
@@ -881,14 +983,14 @@ def admin_user_profile_edit(user_id):
                 INSERT INTO resumes (
                     user_id, name, gender, age, birth_date, phd_graduation, phd_school,
                     research_direction, work_status, contact, email, research_summary,
-                    attachment, attachment_name, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    attachment, attachment_name, created_at, updated_at, listed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     user_id, data["name"], data["gender"], data["age"], data["birth_date"],
                     data["phd_graduation"], data["phd_school"], data["research_direction"],
                     data["work_status"], data["contact"], data["email"], data["research_summary"],
-                    stored, original, stamp, stamp,
+                    stored, original, stamp, stamp, stamp,
                 ),
             )
         else:
@@ -930,8 +1032,9 @@ def admin_user_delete(user_id):
     elif user["role"] == "admin" and admin_total() <= 1:
         flash("至少保留一个管理员。", "warn")
     else:
-        for item in db.execute("SELECT attachment FROM resumes WHERE user_id = ?", (user_id,)):
+        for item in db.execute("SELECT attachment, photo FROM resumes WHERE user_id = ?", (user_id,)):
             remove_upload(item["attachment"])
+            remove_photo(item["photo"])
         db.execute("DELETE FROM resumes WHERE user_id = ?", (user_id,))
         db.execute("DELETE FROM users WHERE id = ?", (user_id,))
         db.commit()
@@ -951,6 +1054,8 @@ def file_index():
                 if norm(display) in {norm(name) for name in DROP} or norm(key) in {norm(name) for name in DROP}:
                     continue
                 grouped.setdefault(norm(display), []).append(filename)
+                if key and norm(key) != norm(display):
+                    grouped.setdefault(norm(key), []).append(filename)
         app.resume_files = grouped
     return app.resume_files
 
@@ -1110,6 +1215,18 @@ def admin_file(resume_id, file_index):
         ".jpeg": "image/jpeg",
     }.get(ext, "application/octet-stream")
     return send_file(path, mimetype=mime, conditional=True)
+
+
+@app.route("/admin/<int:resume_id>/photo")
+@login_required("admin")
+def admin_photo(resume_id):
+    row = get_db().execute("SELECT photo FROM resumes WHERE id = ?", (resume_id,)).fetchone()
+    if row is None or not row["photo"]:
+        abort(404)
+    path = os.path.join(PHOTO_DIR, os.path.basename(row["photo"]))
+    if not inside_dir(path, PHOTO_DIR) or not os.path.isfile(path):
+        abort(404)
+    return send_file(path, mimetype="image/jpeg", conditional=True)
 
 
 @app.route("/admin/<int:resume_id>/upload")

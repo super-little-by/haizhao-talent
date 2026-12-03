@@ -22,6 +22,7 @@
           <th>性别</th>
           <th>年龄</th>
           <th>研究方向</th>
+          <th>类别</th>
           <th>博士毕业学校</th>
           <th>工作状态</th>
           <th>联系方式</th>
@@ -35,13 +36,14 @@
           <td>{{ row['gender'] or '—' }}</td>
           <td>{{ row['age'] or '—' }}</td>
           <td class="clip">{{ row['research_direction'] or '—' }}</td>
+          <td>{{ row['category'] or '—' }}</td>
           <td class="clip">{{ row['school_label'] or '—' }}</td>
           <td class="clip">{{ row['work_status'] or '—' }}</td>
           <td class="act">{{ row['contact'] or '—' }}</td>
           <td class="act"><a href="{{ url_for('admin_detail', resume_id=row['id'], page=page, q=q) }}">查看</a></td>
         </tr>
         {% else %}
-        <tr><td colspan="8" class="empty">没有符合条件的简历。</td></tr>
+        <tr><td colspan="9" class="empty">没有符合条件的简历。</td></tr>
         {% endfor %}
       </tbody>
     </table>
